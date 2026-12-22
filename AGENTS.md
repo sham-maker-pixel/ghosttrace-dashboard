@@ -29,4 +29,5 @@ use the editor.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
 
+- **GhostTrace Gemini BYOK.** Step analysis may call Google's Gemini API directly from the browser using a user-supplied Google AI Studio API key stored in `localStorage` under `ghosttrace_gemini_key`. This is an explicit exception to the generic Lovable AI gateway rule above; never use or expose `LOVABLE_API_KEY` in browser code. Make clear in the UI that the key stays in the browser and selected step data is sent to Google only when the user requests analysis.
 - Keep the imported GhostTrace dashboard in its TanStack route; use @xyflow/react for the spatial execution canvas and src/lib/trace.ts for client-safe trace validation and replay rules, so imports and replay share one model.

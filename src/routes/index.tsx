@@ -3,6 +3,7 @@ import { createFileRoute, ClientOnly } from '@tanstack/react-router'
 import { ReactFlow, Background, Controls, Handle, Position, MarkerType, type NodeProps, type Node, type Edge } from '@xyflow/react'
 import { Dialog, DialogTrigger, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog'
 import { demo, parseTrace, nextReplayStep, type Step, type Trace, type Kind } from '@/lib/trace'
+import { analyzeStepWithGemini, type GeminiStepAnalysis } from '@/lib/gemini'
 export const Route = createFileRoute('/')({ head: () => ({ meta: [{ title: 'GhostTrace — Agent Execution & Memory Debugger' }, { name: 'description', content: 'Inspect agent traces, replay execution, and investigate memory, injection, and hallucination anomalies.' }, { property: 'og:title', content: 'GhostTrace Debugger' }, { property: 'og:description', content: 'Interactive agent execution and memory debugging.' }, { property: 'og:type', content: 'website' }, { name: 'twitter:card', content: 'summary_large_image' }] }), component: App })
 import type { ChangeEvent, ReactNode } from 'react'
 
@@ -121,7 +122,10 @@ function JsonViewer({ data, label }: { data: Record<string, unknown>; label: str
   </div>
 }
 
-function Inspector({ trace, selected, tab, setTab }: { trace: Trace; selected: number; tab: Tab; setTab: (tab: Tab) => void }) {
+function Inspector({ trace, selected, tab, setTab, analysis, analyzing, error, onAnalyze, openSettings }: {
+  trace: Trace; selected: number; tab: Tab; setTab: (tab: Tab) => void; analysis: GeminiStepAnalysis | undefined; analyzing: boolean;
+  error: string; onAnalyze: () => void; openSettings: () => void
+}) {
   const step = trace.steps[selected] ?? trace.steps[0]!
   const memory = trace.steps.slice(0, selected + 1).flatMap((item, i) => item.type === 'memory' ? [{ step: i + 1, action: item.name }] : [])
   return <section className={`${surface} min-w-0 overflow-hidden`} aria-label="Step Inspector">
@@ -134,10 +138,19 @@ function Inspector({ trace, selected, tab, setTab }: { trace: Trace; selected: n
       <div className="rounded-lg border border-line bg-base p-3"><h4 className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted">Input Prompt</h4><pre aria-label="Input Prompt" className="whitespace-pre-wrap break-words font-mono text-xs leading-5 text-ink">{step.input}</pre></div>
       <div className="grid grid-cols-2 gap-2 text-xs"><div className="rounded-lg border border-line bg-base p-2 text-muted">Token Count <span className="block pt-1 font-mono text-sm text-cyan">{number.format(step.tokens)}</span></div><div className="rounded-lg border border-line bg-base p-2 text-muted">Latency (ms) <span className="block pt-1 font-mono text-sm text-violet">{step.latency} ms</span></div></div>
       <JsonViewer label={tab === 'Memory State' ? 'memory.json' : tab === 'Token Cost' ? 'usage.json' : 'payload.json'} data={tab === 'Memory State' ? { step: selected + 1, context_events: memory } : tab === 'Token Cost' ? { step_tokens: step.tokens, latency_ms: step.latency, cumulative_tokens: trace.steps.slice(0, selected + 1).reduce((sum, item) => sum + item.tokens, 0) } : step.payload} />
+      <button type="button" onClick={onAnalyze} disabled={analyzing} className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-violet px-3 text-sm font-semibold text-white hover:bg-violet/90 disabled:cursor-wait disabled:opacity-60">
+        {analyzing && <span aria-hidden="true" className="size-4 animate-spin rounded-full border-2 border-white/35 border-t-white" />}
+        {analyzing ? 'Analyzing with Gemini…' : 'Analyze with Gemini'}
+      </button>
+      {error && <div role="alert" className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-danger/30 bg-danger/10 p-3 text-sm text-danger"><span>{error}</span>{error.includes('Settings') && <button type="button" onClick={openSettings} className="min-h-9 rounded-md border border-danger/40 px-2.5 font-semibold hover:bg-danger/10">Open Settings</button>}</div>}
       <div className="rounded-lg border border-[#543878] bg-[linear-gradient(120deg,#211831,#181626)] px-3 py-2.5">
         <div className="flex items-center gap-2 text-sm font-semibold text-[#cfb7ff]"><Icon name="sparkle" size={16} />Ghost AI Root-Cause</div>
-        <p className="mt-1.5 text-sm leading-5 text-[#d0c6df]">{step.note ?? (step.type === 'alert' ? 'This step was flagged in the imported trace. No root-cause note was supplied.' : 'No anomaly was flagged for this step.')}</p>
+        <p className="mt-1.5 text-sm leading-5 text-[#d0c6df]">{analysis?.root_cause ?? step.note ?? (step.type === 'alert' ? 'This step was flagged in the imported trace. No root-cause note was supplied.' : 'No anomaly was flagged for this step.')}</p>
         {typeof step.payload['confidence'] === 'number' && <div className="mt-2 flex items-center gap-2 border-t border-[#453354] pt-2 text-xs text-[#d0c6df]"><span className="size-1.5 rounded-full bg-violet" />Confidence <span className="font-mono text-[#ddcaff]">{Math.round(step.payload['confidence'] * 100)}%</span></div>}
+      </div>
+      <div className="rounded-lg border border-line bg-base px-3 py-2.5">
+        <div className="flex items-center gap-2 text-sm font-semibold text-ink"><Icon name="check" size={16} className="text-cyan" />Recommended Fix</div>
+        <p className="mt-1.5 text-sm leading-5 text-muted">{analysis?.recommended_fix ?? 'Analyze this step with Gemini to generate an actionable code or guardrail fix.'}</p>
       </div>
     </div>
   </section>
@@ -148,7 +161,7 @@ const viewCopy: Record<View, [string, string]> = {
   'Agent Runs': ['Agent Runs', 'Select a trace to inspect its execution and flagged steps.'],
   'Memory Diff': ['Memory Diff', 'Review captured memory and context events for the selected run.'],
   'Ghost Alerts': ['Ghost Alerts', 'Investigate flagged steps and jump to their execution context.'],
-  Settings: ['Settings', 'Adjust playback and graph preferences for this session.'],
+  Settings: ['Settings', 'Manage your Gemini API key and playback preferences for this session.'],
 }
 
 function App() {
@@ -165,6 +178,12 @@ function App() {
   const [rawJson, setRawJson] = useState('')
   const [uploadError, setUploadError] = useState('')
   const [fileLoading, setFileLoading] = useState(false)
+  const [geminiKeyInput, setGeminiKeyInput] = useState('')
+  const [geminiKeySaved, setGeminiKeySaved] = useState(false)
+  const [geminiSettingsError, setGeminiSettingsError] = useState('')
+  const [geminiAnalyses, setGeminiAnalyses] = useState<Record<string, GeminiStepAnalysis>>({})
+  const [geminiErrors, setGeminiErrors] = useState<Record<string, string>>({})
+  const [analyzingSteps, setAnalyzingSteps] = useState<Set<string>>(() => new Set())
   const file = useRef<HTMLInputElement>(null)
   const trace = traces[run] ?? demo, steps = trace.steps
   const alerts = steps.flatMap((step, index) => step.type === 'alert' ? [{ step, index }] : [])
@@ -172,10 +191,20 @@ function App() {
   const hallucinations = alerts.filter(({ step }) => step.hallucination).length
   const risk = Math.round(Math.max(0, ...alerts.map(({ step }) => typeof step.payload['confidence'] === 'number' ? Math.min(1, step.payload['confidence']) * 100 : 0)))
   const tokens = steps.reduce((sum, step) => sum + step.tokens, 0)
+  const analysisKey = `${run}:${trace.id}:${selected}`
   const select = (index: number) => { setPlaying(false); setSelected(index) }
   const navigate = (next: View) => { setPlaying(false); setView(next) }
   const openStep = (index: number, nextTab: Tab = tabs[0]) => { select(index); setTab(nextTab); setView('Execution Graph') }
   const openRun = (index: number, nextTrace = traces[index] ?? demo) => { setRun(index); openStep(0); setZoom(100) }
+  useEffect(() => {
+    try {
+      const savedKey = window.localStorage.getItem('ghosttrace_gemini_key')
+      setGeminiKeyInput(savedKey ?? '')
+      setGeminiKeySaved(Boolean(savedKey))
+    } catch {
+      setGeminiSettingsError('Browser storage is unavailable. Enable local storage to save your Gemini key.')
+    }
+  }, [])
   useEffect(() => {
     if (!playing) return
     if (selected >= steps.length - 1) { setPlaying(false); return }
@@ -189,6 +218,54 @@ function App() {
       setTraces(previous => [...previous, parsed]); openRun(traces.length, parsed)
       setNotice(`${filename} loaded for this session.`); setUploadOpen(false); setUploadError(''); setRawJson('')
     } catch (error) { setUploadError(error instanceof SyntaxError ? 'Invalid JSON. Check commas, quotes, and the steps array.' : error instanceof Error ? error.message : 'Unable to read this trace.') }
+  }
+  function saveGeminiKey() {
+    const key = geminiKeyInput.trim()
+    try {
+      if (key) window.localStorage.setItem('ghosttrace_gemini_key', key)
+      else window.localStorage.removeItem('ghosttrace_gemini_key')
+      setGeminiKeyInput(key)
+      setGeminiKeySaved(Boolean(key))
+      setGeminiSettingsError('')
+    } catch {
+      setGeminiSettingsError('Unable to save the key in this browser. Check local storage permissions.')
+    }
+  }
+  async function analyzeSelectedStep() {
+    if (analyzingSteps.has(analysisKey)) return
+    let apiKey: string | null
+    try {
+      apiKey = window.localStorage.getItem('ghosttrace_gemini_key')
+    } catch {
+      setGeminiErrors(previous => ({ ...previous, [analysisKey]: 'Browser storage is unavailable. Enable local storage in your browser and try again.' }))
+      return
+    }
+    if (!apiKey) {
+      setGeminiErrors(previous => ({ ...previous, [analysisKey]: 'Add your free Google AI Studio API key in Settings to analyze this step with Gemini.' }))
+      return
+    }
+    const step = trace.steps[selected] ?? trace.steps[0]!
+    setGeminiErrors(previous => ({ ...previous, [analysisKey]: '' }))
+    setAnalyzingSteps(previous => new Set(previous).add(analysisKey))
+    try {
+      const analysis = await analyzeStepWithGemini(apiKey, {
+        title: step.name,
+        input: step.input,
+        output: step.payload,
+        tokens: step.tokens,
+        confidence: typeof step.payload['confidence'] === 'number' ? step.payload['confidence'] : null,
+      })
+      setGeminiAnalyses(previous => ({ ...previous, [analysisKey]: analysis }))
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Unexpected error.'
+      setGeminiErrors(previous => ({ ...previous, [analysisKey]: `Gemini analysis failed: ${message.slice(0, 240)}` }))
+    } finally {
+      setAnalyzingSteps(previous => {
+        const next = new Set(previous)
+        next.delete(analysisKey)
+        return next
+      })
+    }
   }
   async function upload(event: ChangeEvent<HTMLInputElement>) {
     const first = event.target.files?.[0]; event.target.value = ''
@@ -205,7 +282,16 @@ function App() {
   if (view === 'Agent Runs') secondary = traces.map((item, i) => row(i, 'layers', `Run #${item.id} - ${item.agent}`, `${item.steps.length} steps · ${item.demo ? 'Sample trace' : 'Session import'}`, () => openRun(i)))
   if (view === 'Memory Diff') secondary = steps.some(step => step.type === 'memory') ? steps.flatMap((step, i) => step.type === 'memory' ? [row(i, step.icon, step.name, `Step ${pad(i + 1)} · ${number.format(step.tokens)} tokens`, () => openStep(i, 'Memory State'), 'memory')] : []) : <p className="p-5 text-sm text-muted">No memory events were recorded for this trace.</p>
   if (view === 'Ghost Alerts') secondary = alerts.length ? alerts.map(({ step, index }) => row(index, 'alert', step.name, `Step ${pad(index + 1)} · ${step.severity === 'critical' ? 'Critical' : 'Warning'}`, () => openStep(index), 'alert')) : <p className="p-5 text-sm text-muted">No anomalies were flagged for this trace.</p>
-  if (view === 'Settings') secondary = <div className="flex flex-wrap gap-5 p-5 text-sm"><label className="grid gap-2">Replay speed<select className="min-h-11 rounded-lg border border-line bg-base px-3" value={speed} onChange={e => setSpeed(Number(e.target.value))}>{[.5, 1, 2].map(n => <option key={n} value={n}>{n}×</option>)}</select></label><label className="grid gap-2">Default graph zoom<select className="min-h-11 rounded-lg border border-line bg-base px-3" value={zoom} onChange={e => setZoom(Number(e.target.value))}>{[70, 80, 90, 100, 110, 120, 130].map(n => <option key={n} value={n}>{n}%</option>)}</select></label></div>
+  if (view === 'Settings') secondary = <div className="grid gap-6 p-5 md:grid-cols-2">
+    <section className="grid content-start gap-3" aria-labelledby="gemini-settings-title">
+      <h2 id="gemini-settings-title" className="text-base font-semibold">Google Gemini API Key</h2>
+      <p className="text-sm leading-5 text-muted">Your key is stored in this browser's local storage and is accessible to scripts running on this site. When you request analysis, the selected step is sent directly to Google Gemini.</p>
+      <label className="grid gap-2 text-sm font-medium">Google Gemini API Key<input type="password" autoComplete="off" value={geminiKeyInput} onChange={e => setGeminiKeyInput(e.target.value)} placeholder="Enter your Google AI Studio API key" className="min-h-11 rounded-lg border border-line bg-base px-3 font-mono text-sm" /></label>
+      <div className="flex flex-wrap items-center gap-3"><button type="button" onClick={saveGeminiKey} className="min-h-11 rounded-lg bg-cyan px-4 text-sm font-bold text-[#071419] hover:bg-[#79f8ff]">Save Key</button><span role="status" className={`rounded-full border px-2.5 py-1 text-xs font-semibold ${geminiKeySaved ? 'border-[#225258] bg-[#102328] text-cyan' : 'border-line bg-base text-muted'}`}>{geminiKeySaved ? 'Key Saved' : 'Not Set'}</span></div>
+      {geminiSettingsError && <p role="alert" className="text-sm text-danger">{geminiSettingsError}</p>}
+    </section>
+    <div className="flex flex-wrap content-start gap-5 text-sm"><label className="grid content-start gap-2">Replay speed<select className="min-h-11 rounded-lg border border-line bg-base px-3" value={speed} onChange={e => setSpeed(Number(e.target.value))}>{[.5, 1, 2].map(n => <option key={n} value={n}>{n}×</option>)}</select></label><label className="grid content-start gap-2">Default graph zoom<select className="min-h-11 rounded-lg border border-line bg-base px-3" value={zoom} onChange={e => setZoom(Number(e.target.value))}>{[70, 80, 90, 100, 110, 120, 130].map(n => <option key={n} value={n}>{n}%</option>)}</select></label></div>
+  </div>
   return <div className="min-h-screen bg-base text-ink">
     <header className="flex min-h-[69px] flex-wrap items-center gap-x-4 gap-y-2 border-b border-line bg-[#0d0f16] px-4 py-2 sm:px-6">
       <button onClick={() => navigate('Execution Graph')} className="flex min-h-11 shrink-0 items-center gap-2.5 text-left lg:w-[171px]" aria-label="GhostTrace home"><span className="grid size-[34px] place-items-center rounded-lg border border-[#18606e] bg-[#0c2330] text-cyan shadow-[0_0_18px_-6px_#00f0ff]"><Icon name="ghost" size={23} /></span><span className="text-xl font-bold tracking-[-0.055em]">Ghost<span className="text-cyan">Trace</span></span></button>
@@ -220,7 +306,7 @@ function App() {
           <DialogTrigger asChild><button className="flex min-h-11 items-center gap-2 rounded-lg bg-cyan px-3 text-sm font-bold text-[#071419] shadow-[0_0_18px_-9px_#00f0ff] hover:bg-[#79f8ff] sm:px-3.5"><Icon name="plus" size={17} />Upload Trace JSON</button></DialogTrigger>
           <DialogContent className="max-h-[90vh] w-[calc(100%-2rem)] overflow-y-auto rounded-xl border-line bg-card text-ink sm:max-w-xl">
             <DialogTitle>Upload Trace JSON</DialogTitle>
-            <DialogDescription className="text-muted">Upload a .json file or paste trace steps below. Traces stay in this session; they are not sent to an AI service.</DialogDescription>
+            <DialogDescription className="text-muted">Upload a .json file or paste trace steps below. Traces stay in this session unless you explicitly request Gemini analysis, which sends the selected step to Google.</DialogDescription>
             <button className="min-h-16 rounded-lg border border-dashed border-cyan/40 bg-cyan/5 text-sm text-cyan" onClick={() => file.current?.click()} disabled={fileLoading}>{fileLoading ? 'Reading file…' : 'Choose JSON file'}</button>
             <input ref={file} aria-label="Trace JSON file" type="file" accept=".json,application/json" onChange={upload} hidden />
             <label className="grid gap-2 text-sm font-medium">Paste trace JSON<textarea className="min-h-[200px] rounded-lg border border-line bg-base p-3 font-mono text-xs text-ink" value={rawJson} onChange={e => setRawJson(e.target.value)} placeholder={'{ "id": "4100", "agent": "MyAgent", "steps": [{ "name": "User Prompt", "type": "execution", "input": "Hello", "output": { "status": "ok" }, "tokens": 120, "latency_ms": 42 }] }'} /></label>
@@ -253,7 +339,7 @@ function App() {
           </div>
           <div className="grid gap-4 xl:grid-cols-[minmax(0,1.75fr)_minmax(345px,1fr)]">
             <Graph {...{ trace, selected, select, playing, setPlaying, speed, setSpeed, zoom, setZoom }} />
-            <Inspector {...{ trace, selected, tab, setTab }} />
+            <Inspector {...{ trace, selected, tab, setTab, analysis: geminiAnalyses[analysisKey], analyzing: analyzingSteps.has(analysisKey), error: geminiErrors[analysisKey] ?? '', onAnalyze: analyzeSelectedStep, openSettings: () => navigate('Settings') }} />
           </div>
           <footer className="mt-3.5 flex flex-wrap items-center justify-between gap-2 text-sm text-muted"><span className="flex items-center gap-2"><span className="size-1.5 rounded-full bg-[#43d7a1]" />{trace.demo ? 'Sample trace loaded' : 'Imported trace loaded'}</span><span className="font-mono text-xs">SESSION ONLY <span className="mx-1.5 text-[#76839b]">/</span> GHOSTTRACE</span></footer>
         </> : <div className={`${surface} overflow-hidden`}>{secondary}</div>}
