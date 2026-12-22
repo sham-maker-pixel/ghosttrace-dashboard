@@ -80,7 +80,7 @@ function Graph({ trace, selected, select, playing, setPlaying, speed, setSpeed, 
   const elapsed = trace.steps.slice(0, selected + 1).reduce((sum, item) => sum + item.latency, 0)
   return <section className={`${surface} flex min-w-0 flex-col overflow-hidden`} aria-label="Execution graph">
     <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-line px-4 py-3.5 sm:px-[19px]">
-      <div className="flex items-center gap-2.5"><Icon name="graph" className="text-cyan" /><h2 className="text-base font-semibold">Execution Graph</h2></div>
+      <div className="flex items-center gap-2.5"><Icon name="graph" className="text-cyan" /><h2 className="text-base font-semibold text-ink">Execution Graph</h2></div>
       <div className="flex flex-wrap gap-x-3 gap-y-1 text-sm text-muted">{(['Execution', 'Memory', 'Anomaly'] as const).map((label, i) => <span key={label} className="flex items-center gap-1.5"><span className="size-1.5 rounded-full" style={{ background: Object.values(tones)[i]?.color }} />{label}</span>)}</div>
     </div>
     <div className="relative h-[365px] overflow-hidden bg-[#0c0f17] bg-[radial-gradient(circle,#262c3b_1px,transparent_1px)] [background-size:18px_18px] sm:h-[390px]">
@@ -125,12 +125,12 @@ function Inspector({ trace, selected, tab, setTab }: { trace: Trace; selected: n
   const step = trace.steps[selected] ?? trace.steps[0]!
   const memory = trace.steps.slice(0, selected + 1).flatMap((item, i) => item.type === 'memory' ? [{ step: i + 1, action: item.name }] : [])
   return <section className={`${surface} min-w-0 overflow-hidden`} aria-label="Step Inspector">
-    <div className="flex min-h-[53px] items-center justify-between gap-2 border-b border-line px-[17px]"><div className="flex items-center gap-2.5"><Icon name="panel" className="text-violet" /><h2 className="text-base font-semibold">Step Inspector</h2></div><span className="rounded-md border border-line bg-[#0d1018] px-2 py-1 font-mono text-xs text-muted">STEP {pad(selected + 1)}</span></div>
+    <div className="flex min-h-[53px] items-center justify-between gap-2 border-b border-line px-[17px]"><div className="flex items-center gap-2.5"><Icon name="panel" className="text-violet" /><h2 className="text-base font-semibold text-ink">Step Inspector</h2></div><span className="rounded-md border border-line bg-[#0d1018] px-2 py-1 font-mono text-xs text-muted">STEP {pad(selected + 1)}</span></div>
     <div role="tablist" aria-label="Inspector data" className="flex flex-wrap gap-x-3 border-b border-line px-3.5 sm:gap-x-4">
       {tabs.map((item, i) => <button key={item} id={`inspector-tab-${i}`} role="tab" aria-selected={tab === item} aria-controls="inspector-content" tabIndex={tab === item ? 0 : -1} className={`min-h-11 border-b-2 px-0.5 text-sm font-medium ${tab === item ? 'border-cyan text-cyan' : 'border-transparent text-muted hover:text-ink'}`} onClick={() => setTab(item)} onKeyDown={e => { const next = e.key === 'ArrowLeft' ? (i + 2) % 3 : e.key === 'ArrowRight' ? (i + 1) % 3 : e.key === 'Home' ? 0 : e.key === 'End' ? 2 : -1; if (next >= 0) { e.preventDefault(); setTab(tabs[next]!); document.getElementById(`inspector-tab-${next}`)?.focus() } }}>{item}</button>)}
     </div>
     <div id="inspector-content" role="tabpanel" aria-labelledby={`inspector-tab-${tabs.indexOf(tab)}`} tabIndex={0} className="space-y-3.5 p-3.5 sm:px-4">
-      <div className="flex items-center justify-between gap-1.5"><h3 className="min-w-0 text-sm font-semibold sm:text-base">{step.name}</h3><span className={`flex shrink-0 items-center gap-1 rounded-md border px-1.5 py-1 text-xs font-semibold ${tones[step.type].border} ${tones[step.type].bg} ${tones[step.type].text}`}><Icon name={step.type === 'alert' ? 'alert' : 'check'} size={13} />{step.severity === 'critical' ? 'Critical' : step.type === 'alert' ? 'Warning' : 'Complete'}</span></div>
+      <div className="flex items-center justify-between gap-1.5"><h3 className="min-w-0 text-sm font-semibold text-ink sm:text-base">{step.name}</h3><span className={`flex shrink-0 items-center gap-1 rounded-md border px-1.5 py-1 text-xs font-semibold ${tones[step.type].border} ${tones[step.type].bg} ${tones[step.type].text}`}><Icon name={step.type === 'alert' ? 'alert' : 'check'} size={13} />{step.severity === 'critical' ? 'Critical' : step.type === 'alert' ? 'Warning' : 'Complete'}</span></div>
       <div className="rounded-lg border border-line bg-base p-3"><h4 className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted">Input Prompt</h4><pre aria-label="Input Prompt" className="whitespace-pre-wrap break-words font-mono text-xs leading-5 text-ink">{step.input}</pre></div>
       <div className="grid grid-cols-2 gap-2 text-xs"><div className="rounded-lg border border-line bg-base p-2 text-muted">Token Count <span className="block pt-1 font-mono text-sm text-cyan">{number.format(step.tokens)}</span></div><div className="rounded-lg border border-line bg-base p-2 text-muted">Latency (ms) <span className="block pt-1 font-mono text-sm text-violet">{step.latency} ms</span></div></div>
       <JsonViewer label={tab === 'Memory State' ? 'memory.json' : tab === 'Token Cost' ? 'usage.json' : 'payload.json'} data={tab === 'Memory State' ? { step: selected + 1, context_events: memory } : tab === 'Token Cost' ? { step_tokens: step.tokens, latency_ms: step.latency, cumulative_tokens: trace.steps.slice(0, selected + 1).reduce((sum, item) => sum + item.tokens, 0) } : step.payload} />
@@ -169,6 +169,7 @@ function App() {
   const trace = traces[run] ?? demo, steps = trace.steps
   const alerts = steps.flatMap((step, index) => step.type === 'alert' ? [{ step, index }] : [])
   const flagged = alerts.filter(({ step }) => step.severity === 'critical').length
+  const hallucinations = alerts.filter(({ step }) => step.hallucination).length
   const risk = Math.round(Math.max(0, ...alerts.map(({ step }) => typeof step.payload['confidence'] === 'number' ? Math.min(1, step.payload['confidence']) * 100 : 0)))
   const tokens = steps.reduce((sum, step) => sum + step.tokens, 0)
   const select = (index: number) => { setPlaying(false); setSelected(index) }
@@ -214,7 +215,7 @@ function App() {
         <Icon name="chevron" size={15} className="pointer-events-none absolute top-3.5 right-3 text-muted" />
       </div>
       <div className="ml-auto flex flex-wrap items-center gap-2 sm:gap-3">
-        <button onClick={() => navigate('Ghost Alerts')} className={`flex min-h-11 items-center gap-2 rounded-lg border px-2.5 text-sm font-medium sm:px-3 ${flagged ? 'border-[#582c3a] bg-[#25131e] text-[#ff9da8]' : 'border-[#225258] bg-[#102328] text-cyan'}`}><span className="size-1.5 rounded-full bg-current shadow-[0_0_8px_currentColor]" />{flagged ? `${flagged} Hallucination${flagged === 1 ? '' : 's'} Flagged` : 'No Hallucinations Flagged'}</button>
+        <button onClick={() => navigate('Ghost Alerts')} className={`flex min-h-11 items-center gap-2 rounded-lg border px-2.5 text-sm font-medium sm:px-3 ${hallucinations ? 'border-[#582c3a] bg-[#25131e] text-[#ff9da8]' : 'border-[#225258] bg-[#102328] text-cyan'}`}><span className="size-1.5 rounded-full bg-current shadow-[0_0_8px_currentColor]" />{hallucinations ? `${hallucinations} Hallucination${hallucinations === 1 ? '' : 's'} Flagged` : 'No Hallucinations Flagged'}</button>
         <Dialog open={uploadOpen} onOpenChange={open => { setPlaying(false); setUploadOpen(open); if (open) setUploadError('') }}>
           <DialogTrigger asChild><button className="flex min-h-11 items-center gap-2 rounded-lg bg-cyan px-3 text-sm font-bold text-[#071419] shadow-[0_0_18px_-9px_#00f0ff] hover:bg-[#79f8ff] sm:px-3.5"><Icon name="plus" size={17} />Upload Trace JSON</button></DialogTrigger>
           <DialogContent className="max-h-[90vh] w-[calc(100%-2rem)] overflow-y-auto rounded-xl border-line bg-card text-ink sm:max-w-xl">
