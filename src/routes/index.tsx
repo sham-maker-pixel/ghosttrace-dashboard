@@ -1,173 +1,263 @@
-import { useSyncExternalStore } from "react";
-import { createFileRoute } from "@tanstack/react-router";
-import capturedCSS from "../styles/site.css?raw";
+import { useEffect, useRef, useState, useMemo } from 'react'
+import { createFileRoute, ClientOnly } from '@tanstack/react-router'
+import { ReactFlow, Background, Controls, Handle, Position, MarkerType, type NodeProps, type Node, type Edge } from '@xyflow/react'
+import { Dialog, DialogTrigger, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog'
+import { demo, parseTrace, nextReplayStep, type Step, type Trace, type Kind } from '@/lib/trace'
+export const Route = createFileRoute('/')({ head: () => ({ meta: [{ title: 'GhostTrace — Agent Execution & Memory Debugger' }, { name: 'description', content: 'Inspect agent traces, replay execution, and investigate memory, injection, and hallucination anomalies.' }, { property: 'og:title', content: 'GhostTrace Debugger' }, { property: 'og:description', content: 'Interactive agent execution and memory debugging.' }, { property: 'og:type', content: 'website' }, { name: 'twitter:card', content: 'summary_large_image' }] }), component: App })
+import type { ChangeEvent, ReactNode } from 'react'
 
-export const Route = createFileRoute("/")({
-  head: () => ({ meta: [{ title: "Figma" }] }),
-  staticData: { importedDocument: { html: { "lang": "en" }, body: { "data-fpl-version": "ui3", "data-site-import-responsive-incomplete": "class-range-budget" } } },
-  component: Index,
-});
-
-function Index() {
-  const importedViewportWidth = useSyncExternalStore(subscribeMobile, () => window.innerWidth, () => 1440);
-  const isMobile = importedViewportWidth <= 767;
-  return (
-    <>
-      <style>{capturedCSS}</style>
-      <div id="react-page">
-        <div>
-          <div className="x1dr59a3 xn9wirt x78zum5 xdt5ytf x13a6bvl">
-            <div className={isMobile ? "x1j61x8r xo1l8bm x1j6dyjg x1d3mw78 x1pmkra8 x19egurn x16zxjeo x1n2onr6 x80663w xwukr4l xdd4er5 x1t8mvi6 x1iyjqo2 xs83m0k xdl72j9 x2lwn1j xh8yej3" : "xixxii4 x13vifvy xu96u03 x1ey2m1c x3m8u43 x1j61x8r xo1l8bm x1j6dyjg x1d3mw78 x1pmkra8 x19egurn x16zxjeo"}>
-              <div className="xixxii4 x10a8y8t x78zum5 xdt5ytf xb3r6kr x47corl xho5uc7 x130ra9" aria-hidden="true">
-                <div className="x1n2onr6 x78zum5 x2lah0s x6s0dn4 xsdox4t x4qgb6o xso031l x1q0q8m5 x1hxpj6c">
-                  <span className="x78zum5 x6s0dn4 xodlrdn x9f619 xjvol9m xsdox4t xeuugli xrptzs0 xs1s249 x32b0ac xu3tg80">
-                    <span className="x78zum5 x2lah0s">
-                      <svg width="24" height="24" fill="none" viewBox="0 0 24 24" data-fpl-icon-size="24L">
-                        <path fill="var(--fpl-icon-color, var(--color-icon))" d="M15 4a3 3 0 0 1 1.656 5.5A3 3 0 0 1 15 15a2.98 2.98 0 0 1-2-.769V17a3 3 0 1 1-4.657-2.5 2.996 2.996 0 0 1 0-5A3 3 0 0 1 10 4zm-5 11a2 2 0 1 0 2 2v-2zm0-5a2 2 0 1 0 0 4h2v-4zm5 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4m-5-5a2 2 0 1 0 0 4h2V5zm3 4h2a2 2 0 1 0 0-4h-2z" />
-                      </svg>
-                    </span>
-                    <span className="xeuugli xb3r6kr xlyipyv xuxw1ft xmaolms xrbesu5 x12cwyba x1l993ej x1ejgcx7 x1aos5ly">GhostTrace Dashboard</span>
-                  </span>
-                  <span className="x78zum5 x6s0dn4 xe11yki x10w6t97 x1n46w4q xmac82j xmkeg23 x1y0btm7 x844mss xur7f20">
-                    <span className="x1lliihq xw4jnvo x1qx5ct2 x2lah0s x16rqkct xbvijs9" />
-                    <span className="x1lliihq xw4jnvo x1qx5ct2 x2lah0s x16rqkct xbvijs9" />
-                  </span>
-                  <span className="x10l6tqk xthjnfi xuuh30 x78zum5 x6s0dn4 xodlrdn">
-                    <span className="x1lliihq xw4jnvo x1qx5ct2 x2lah0s x16rqkct xbvijs9" />
-                    <span className="x1lliihq x2lah0s x16rqkct xbvijs9 x1kky2od xlup9mm" />
-                    <span className="x1lliihq x2lah0s x16rqkct xbvijs9 x1kky2od xlup9mm" />
-                    <span className="x1lliihq xw4jnvo x1qx5ct2 x2lah0s x16rqkct xbvijs9" />
-                  </span>
-                  <span className="x10l6tqk xnunu0q x78zum5 x6s0dn4 xodlrdn">
-                    <span className="x1lliihq xw4jnvo x1qx5ct2 x2lah0s x16rqkct xbvijs9" />
-                    <span className="x1lliihq xw4jnvo x1qx5ct2 x2lah0s x16rqkct xbvijs9" />
-                    <span className="x100vrsf x1fgtraw xur7f20 xbvijs9" />
-                    <span className="x1fgtraw xur7f20 xbvijs9 x15yg21f" />
-                  </span>
-                </div>
-                <div className="x78zum5 x1iyjqo2 x2lwn1j">
-                  <div className="x1n2onr6 x78zum5 xdt5ytf xjvol9m x4qgb6o xs1s249 x32b0ac xu3tg80">
-                    <div className="x10l6tqk x1j1a4kn x1xja2e8 xkf8r2f x1wkxgih xmkeg23 x1y0btm7 x844mss x4pepcl x4qgb6o">
-                      <div className="xxljpkc x170jfvy xn1ywb6 xvnky2a x12oqio5 xbvijs9" />
-                      <span className="x10l6tqk x1s1qryt xmlm38h x78zum5 xodlrdn">
-                        <span className="xw4jnvo x1qx5ct2 x16rqkct xbvijs9" />
-                        <span className="xw4jnvo x1qx5ct2 x16rqkct xbvijs9" />
-                      </span>
-                      <span className="x10l6tqk xnunu0q xmlm38h xw4jnvo x1qx5ct2 x16rqkct xbvijs9" />
-                    </div>
-                  </div>
-                  <div className="x1iyjqo2 xho5uc7" />
-                </div>
-              </div>
-              <div className="xixxii4 x13vifvy xu96u03 x1ey2m1c x3m8u43 x78zum5 x1l1ennw x6s0dn4 xyap2vj x5hsz1j x1u6grsq xn0cd8s x1x8ect5 x10e4vud x1t853zo x1hc1fzr x1a5igra" style={{ opacity: "1" }}>
-                <div className="animated_sign_up--modalContainer--rjUHd request_permissions_app--marketingAuthModal--MCAYc animated_sign_up--modalWithoutAnimation--mcp5n" style={{ transform: "translateY(0px)", opacity: "1" }}>
-                  <div style={{ display: "contents" }} translate="no">
-                    <form className="xtnywg3 x26vrr x12zvrg2 x9f619 x78zum5 xdt5ytf x6s0dn4 xh8yej3 x1qsz79i xi3av73 xs6gde1 x1dbrfh6 x16ii26m x14ajobm x8x9d4c xack27t x1j61zf2 x2b8uid" id="request-permissions-app">
-                      <div className="x1gan7if">
-                        <h1 className="xtnywg3 x12zvrg2 x16xn7b0 xmaolms x1j61x8r xj7odvf xk50ysn xiaed6b xetkqiv x2b8uid x1fj9vlw x87ps6o x1ewwscv x14xvw61" tabIndex={-1}>Sign up or log in to view “GhostTrace Dashboard”</h1>
-                      </div>
-                      <button className="xsfujvd xuxw1ft xb3r6kr xlyipyv xtnywg3 x26vrr x12zvrg2 x9f619 x78zum5 xl56j7k x6s0dn4 xsdox4t x5tiur9 x1s7jvk7 x1o2sk6j x117nqv4 xur7f20 x784prv xvnaaxp x1tcwgz x12ijfkc xmaolms xjbqb8w xw31qnl xmkeg23 x1y0btm7 xmmp1mk x1j61zf2 xh8yej3" type="button" {...({ use: "hollow" } as any)}>
-                        <span className="x1n2onr6 x1lliihq xosj86m x1cf7cre x1a6qonq xsx2dtt">
-                          <span className="x78zum5 x6s0dn4 xl56j7k">
-                            <span className="x1rg5ohu x1xp8n7a xmix8c7 x1wsuqlk fig-svg-autoscale" style={{ height: "18px", width: "18px" }} {...({ width: "18px", height: "18px" } as any)}>
-                              <svg className="svg" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 18 18">
-                                <path fill="#4285f4" fillOpacity="1" fillRule="evenodd" stroke="none" d="M17.64 9.2q-.002-.956-.164-1.84H9v3.481h4.844c-.209 1.125-.843 2.078-1.796 2.717v2.258h2.908c1.702-1.567 2.684-3.874 2.684-6.615z" />
-                                <path fill="#34a853" fillOpacity="1" fillRule="evenodd" stroke="none" d="M9.003 18c2.43 0 4.467-.806 5.956-2.18l-2.909-2.26c-.806.54-1.836.86-3.047.86-2.344 0-4.328-1.584-5.036-3.711H.96v2.332C2.44 15.983 5.485 18 9.003 18" />
-                                <path fill="#fbbc05" fillOpacity="1" fillRule="evenodd" stroke="none" d="M3.964 10.712c-.18-.54-.282-1.117-.282-1.71 0-.593.102-1.17.282-1.71V4.96H.957C.347 6.175 0 7.55 0 9.002c0 1.452.348 2.827.957 4.042z" />
-                                <path fill="#ea4335" fillOpacity="1" fillRule="evenodd" stroke="none" d="M9.003 3.58c1.321 0 2.508.454 3.44 1.345l2.582-2.58C13.464.891 11.428 0 9.002 0 5.485 0 2.44 2.017.96 4.958L3.967 7.29c.708-2.127 2.692-3.71 5.036-3.71" />
-                              </svg>
-                            </span>
-                            <span className="xuxw1ft xb3r6kr xlyipyv xosj86m x1j61x8r x1cf7cre x1a6qonq xsx2dtt">Continue with Google</span>
-                          </span>
-                        </span>
-                      </button>
-                      <p className="x1lliihq xh8yej3 xnnlda6 xmaolms xif65rj x1j61x8r xc8nv1x x16bu0fj x1e5d4ba">or</p>
-                      <div className="x1n2onr6 xdpxx8g x9dczf4 xh8yej3">
-                        <label className="x10l6tqk x1lliihq xuzi1b7 xtvhhri x1j6dyjg xo1l8bm xjbqb8w xmaolms xgwajed x11vz743 x563n8i" htmlFor="email">Email</label>
-                        <input className="xjyslct xmaolms x1lliihq xh8yej3 x9dczf4 x9f619 x1kxipp6 xosj86m xc8nv1x x1kogg8i x101yacv x1pga9m1 x17410jd xqhu3d4 xf3yja8 xc342km xng3xce x9r1u3d xm3xvbb x1gnnqk1 x178j727 xq8o014 x1rhcbux xxqzaim x1robv96" id="email" aria-describedby="email-error-text" aria-invalid="false" autoCapitalize="off" autoCorrect="off" name="email" autoComplete="username" type="email" spellCheck="false" defaultValue="" {...({ size: "1" } as any)} />
-                      </div>
-                      <div style={{ height: "24px" }} />
-                      <button className="xsfujvd xuxw1ft xb3r6kr xlyipyv xtnywg3 x26vrr x12zvrg2 x9f619 x78zum5 xl56j7k x6s0dn4 xsdox4t x5tiur9 x1s7jvk7 xosj86m x1o2sk6j x117nqv4 xp8tau5 x1s1joiq xw31qnl xutnyw8 x784prv xvnaaxp x1tcwgz x12ijfkc xh8yej3 xro4s79 x9i6iqp x12w9bfk x9lcvmn xur7f20 xzblpg9 xlizx7z" type="submit">
-                        <span className="x1n2onr6 x1lliihq xosj86m x1cf7cre x1a6qonq xsx2dtt xqfqaah x9i6iqp x12w9bfk x9lcvmn xpiiolv x182r86t x5xk557"><span className="svg-container x10l6tqk xwa60dl x9fibnd x1rg5ohu x3sa99s x47corl" {...({ width: "24px", height: "24px" } as any)}><svg className="svg x1jp61pw x19991ni x9i6iqp x12w9bfk x9lcvmn xg01cxk xla13h8 x1wycahm x156ifkf" xmlns="http://www.w3.org/2000/svg" width="22" height="21" viewBox="0 0 22 21"><path fill="#fff" fillRule="evenodd" d="M11.957 3.719 18.5 10.5l-6.543 6.781-.642-.62 5.515-5.715H4.5v-.892h12.33l-5.515-5.715z" clipRule="evenodd" /></svg></span>Continue with email</span>
-                      </button>
-                    </form>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-      <div>
-        <div className={"fb-page-layout \x68idden fadeOut"} id="filebrowser-loading-page">
-          <div aria-hidden="true">
-            <div className="[z-index:6]" id="filebrowser-loading-progress-bar" />
-            <div className="fb-flex-row">
-              <div className="fb-sidebar" id="filebrowser-loading-sidebar">
-                <div className="fb-sidebar-account-and-notifications">
-                  <div className="fb-circle-24 fb-shrink-0" />
-                  <div className="fb-rectangle-16 fb-width-120" />
-                </div>
-                <div className="fb-sidebar-searchbar">
-                  <div className="fb-rectangle-32 fb-width-full" />
-                </div>
-                <div className="fb-sidebar-row">
-                  <div className="fb-rectangle-16 fb-width-16 fb-shrink-0" />
-                  <div className="fb-rectangle-16 fb-width-70" />
-                </div>
-                <div className="fb-divider" />
-                <div className="fb-sidebar-row">
-                  <div className="fb-circle-16" />
-                  <div className="fb-rectangle-16 fb-width-115" />
-                </div>
-                <div className="fb-sidebar-row">
-                  <div className="fb-rectangle-16 fb-width-16 fb-shrink-0" />
-                  <div className="fb-rectangle-16 fb-width-70" />
-                </div>
-                <div className="fb-sidebar-row">
-                  <div className="fb-rectangle-16 fb-width-16 fb-shrink-0" />
-                  <div className="fb-rectangle-16 fb-width-100" />
-                </div>
-                <div className="fb-sidebar-row">
-                  <div className="fb-rectangle-16 fb-width-60" />
-                </div>
-                <div className="fb-sidebar-row">
-                  <div className="fb-rectangle-16 fb-width-16 fb-shrink-0" />
-                  <div className="fb-rectangle-16 fb-width-100" />
-                </div>
-                <div className="fb-sidebar-row">
-                  <div className="fb-rectangle-16 fb-width-16 fb-shrink-0" />
-                  <div className="fb-rectangle-16 fb-width-80" />
-                </div>
-                <div className="fb-sidebar-row">
-                  <div className="fb-rectangle-16 fb-width-16 fb-shrink-0" />
-                  <div className="fb-rectangle-16 fb-width-120" />
-                </div>
-                <div className="fb-sidebar-row">
-                  <div className="fb-rectangle-16 fb-width-16 fb-shrink-0" />
-                  <div className="fb-rectangle-16 fb-width-105" />
-                </div>
-              </div>
-              <div className="fb-page">
-                <div className="fb-toolbar-48">
-                  <div className="fb-rectangle-16 fb-width-120" />
-                </div>
-                <div className="fb-page-content-columns [overflow:hidden]"><div className="fb-page-content [overflow:hidden]"><div id="loading-content-pane"><div className="fb-fading-content"><div className="fb-tile-grid fb-tile-grid-top-padding justify-items-stretch"><div className="fb-card [overflow:hidden]"><div className="fb-file-thumbnail [aspect-ratio:16/9]" /><div className="fb-file-card-footer"><div className="fb-rectangle-16 fb-width-16" /><div className="fb-file-card-footer-text-container"><div className="fb-rectangle-16 fb-width-120" /><div className="fb-rectangle-16 fb-width-88" /></div></div></div><div className="fb-card [overflow:hidden]"><div className="fb-file-thumbnail [aspect-ratio:16/9]" /><div className="fb-file-card-footer"><div className="fb-rectangle-16 fb-width-16" /><div className="fb-file-card-footer-text-container"><div className="fb-rectangle-16 fb-width-120" /><div className="fb-rectangle-16 fb-width-88" /></div></div></div><div className="fb-card [overflow:hidden]"><div className="fb-file-thumbnail [aspect-ratio:16/9]" /><div className="fb-file-card-footer"><div className="fb-rectangle-16 fb-width-16" /><div className="fb-file-card-footer-text-container"><div className="fb-rectangle-16 fb-width-120" /><div className="fb-rectangle-16 fb-width-88" /></div></div></div><div className="fb-card [overflow:hidden]"><div className="fb-file-thumbnail [aspect-ratio:16/9]" /><div className="fb-file-card-footer"><div className="fb-rectangle-16 fb-width-16" /><div className="fb-file-card-footer-text-container"><div className="fb-rectangle-16 fb-width-120" /><div className="fb-rectangle-16 fb-width-88" /></div></div></div><div className="fb-card [overflow:hidden]"><div className="fb-file-thumbnail [aspect-ratio:16/9]" /><div className="fb-file-card-footer"><div className="fb-rectangle-16 fb-width-16" /><div className="fb-file-card-footer-text-container"><div className="fb-rectangle-16 fb-width-120" /><div className="fb-rectangle-16 fb-width-88" /></div></div></div><div className="fb-card [overflow:hidden]"><div className="fb-file-thumbnail [aspect-ratio:16/9]" /><div className="fb-file-card-footer"><div className="fb-rectangle-16 fb-width-16" /><div className="fb-file-card-footer-text-container"><div className="fb-rectangle-16 fb-width-120" /><div className="fb-rectangle-16 fb-width-88" /></div></div></div><div className="fb-card [overflow:hidden]"><div className="fb-file-thumbnail [aspect-ratio:16/9]" /><div className="fb-file-card-footer"><div className="fb-rectangle-16 fb-width-16" /><div className="fb-file-card-footer-text-container"><div className="fb-rectangle-16 fb-width-120" /><div className="fb-rectangle-16 fb-width-88" /></div></div></div><div className="fb-card [overflow:hidden]"><div className="fb-file-thumbnail [aspect-ratio:16/9]" /><div className="fb-file-card-footer"><div className="fb-rectangle-16 fb-width-16" /><div className="fb-file-card-footer-text-container"><div className="fb-rectangle-16 fb-width-120" /><div className="fb-rectangle-16 fb-width-88" /></div></div></div><div className="fb-card [overflow:hidden]"><div className="fb-file-thumbnail [aspect-ratio:16/9]" /><div className="fb-file-card-footer"><div className="fb-rectangle-16 fb-width-16" /><div className="fb-file-card-footer-text-container"><div className="fb-rectangle-16 fb-width-120" /><div className="fb-rectangle-16 fb-width-88" /></div></div></div><div className="fb-card [overflow:hidden]"><div className="fb-file-thumbnail [aspect-ratio:16/9]" /><div className="fb-file-card-footer"><div className="fb-rectangle-16 fb-width-16" /><div className="fb-file-card-footer-text-container"><div className="fb-rectangle-16 fb-width-120" /><div className="fb-rectangle-16 fb-width-88" /></div></div></div><div className="fb-card [overflow:hidden]"><div className="fb-file-thumbnail [aspect-ratio:16/9]" /><div className="fb-file-card-footer"><div className="fb-rectangle-16 fb-width-16" /><div className="fb-file-card-footer-text-container"><div className="fb-rectangle-16 fb-width-120" /><div className="fb-rectangle-16 fb-width-88" /></div></div></div><div className="fb-card [overflow:hidden]"><div className="fb-file-thumbnail [aspect-ratio:16/9]" /><div className="fb-file-card-footer"><div className="fb-rectangle-16 fb-width-16" /><div className="fb-file-card-footer-text-container"><div className="fb-rectangle-16 fb-width-120" /><div className="fb-rectangle-16 fb-width-88" /></div></div></div><div className="fb-card [overflow:hidden]"><div className="fb-file-thumbnail [aspect-ratio:16/9]" /><div className="fb-file-card-footer"><div className="fb-rectangle-16 fb-width-16" /><div className="fb-file-card-footer-text-container"><div className="fb-rectangle-16 fb-width-120" /><div className="fb-rectangle-16 fb-width-88" /></div></div></div><div className="fb-card [overflow:hidden]"><div className="fb-file-thumbnail [aspect-ratio:16/9]" /><div className="fb-file-card-footer"><div className="fb-rectangle-16 fb-width-16" /><div className="fb-file-card-footer-text-container"><div className="fb-rectangle-16 fb-width-120" /><div className="fb-rectangle-16 fb-width-88" /></div></div></div><div className="fb-card [overflow:hidden]"><div className="fb-file-thumbnail [aspect-ratio:16/9]" /><div className="fb-file-card-footer"><div className="fb-rectangle-16 fb-width-16" /><div className="fb-file-card-footer-text-container"><div className="fb-rectangle-16 fb-width-120" /><div className="fb-rectangle-16 fb-width-88" /></div></div></div><div className="fb-card [overflow:hidden]"><div className="fb-file-thumbnail [aspect-ratio:16/9]" /><div className="fb-file-card-footer"><div className="fb-rectangle-16 fb-width-16" /><div className="fb-file-card-footer-text-container"><div className="fb-rectangle-16 fb-width-120" /><div className="fb-rectangle-16 fb-width-88" /></div></div></div><div className="fb-card [overflow:hidden]"><div className="fb-file-thumbnail [aspect-ratio:16/9]" /><div className="fb-file-card-footer"><div className="fb-rectangle-16 fb-width-16" /><div className="fb-file-card-footer-text-container"><div className="fb-rectangle-16 fb-width-120" /><div className="fb-rectangle-16 fb-width-88" /></div></div></div><div className="fb-card [overflow:hidden]"><div className="fb-file-thumbnail [aspect-ratio:16/9]" /><div className="fb-file-card-footer"><div className="fb-rectangle-16 fb-width-16" /><div className="fb-file-card-footer-text-container"><div className="fb-rectangle-16 fb-width-120" /><div className="fb-rectangle-16 fb-width-88" /></div></div></div><div className="fb-card [overflow:hidden]"><div className="fb-file-thumbnail [aspect-ratio:16/9]" /><div className="fb-file-card-footer"><div className="fb-rectangle-16 fb-width-16" /><div className="fb-file-card-footer-text-container"><div className="fb-rectangle-16 fb-width-120" /><div className="fb-rectangle-16 fb-width-88" /></div></div></div><div className="fb-card [overflow:hidden]"><div className="fb-file-thumbnail [aspect-ratio:16/9]" /><div className="fb-file-card-footer"><div className="fb-rectangle-16 fb-width-16" /><div className="fb-file-card-footer-text-container"><div className="fb-rectangle-16 fb-width-120" /><div className="fb-rectangle-16 fb-width-88" /></div></div></div><div className="fb-card [overflow:hidden]"><div className="fb-file-thumbnail [aspect-ratio:16/9]" /><div className="fb-file-card-footer"><div className="fb-rectangle-16 fb-width-16" /><div className="fb-file-card-footer-text-container"><div className="fb-rectangle-16 fb-width-120" /><div className="fb-rectangle-16 fb-width-88" /></div></div></div></div></div></div></div>
-
-               
-
-              
-            </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </>
-  );
+const paths = {
+  ghost: 'M5 19V10a7 7 0 0 1 14 0v9l-3-2-4 3-4-3-3 2ZM9 10v2m6-2v2',
+  layers: 'm12 3 9 5-9 5-9-5 9-5Zm-9 9 9 5 9-5M3 16l9 5 9-5',
+  graph: 'M6 6h.01M18 8h.01M13 19h.01M8 7.5l7 1M7 8l5 9m5-7-3 7M8 6a2 2 0 1 1-4 0 2 2 0 0 1 4 0Zm12 2a2 2 0 1 1-4 0 2 2 0 0 1 4 0Zm-5 11a2 2 0 1 1-4 0 2 2 0 0 1 4 0Z',
+  memory: 'M4 7c0-2 4-3 8-3s8 1 8 3-4 3-8 3-8-1-8-3Zm0 0v10c0 2 4 3 8 3s8-1 8-3V7M4 12c0 2 4 3 8 3s8-1 8-3',
+  alert: 'M10.3 4.8 3 18a1 1 0 0 0 .9 1.5h16.2A1 1 0 0 0 21 18L13.7 4.8a2 2 0 0 0-3.4 0ZM12 9v4m0 3h.01',
+  settings: 'm10 3-.7 2.5-2 .9L5 5.3 3 8.7l1.8 1.8v3L3 15.3l2 3.4 2.3-1.1 2 .9L10 21h4l.7-2.5 2-.9 2.3 1.1 2-3.4-1.8-1.8v-3L21 8.7l-2-3.4-2.3 1.1-2-.9L14 3h-4Zm5 9a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z',
+  chevron: 'm7 10 5 5 5-5', plus: 'M12 5v14M5 12h14', minus: 'M5 12h14',
+  activity: 'M2 12h5l3-7 4 14 3-7h5',
+  tokens: 'M7 7h10v10H7zM9 3v4m6-4v4m-6 10v4m6-4v4M3 9h4m-4 6h4m10-6h4m-4 6h4',
+  shield: 'M12 3 5 6v5c0 4 3 7 7 10 4-3 7-6 7-10V6l-7-3Zm0 5v4m0 3h.01',
+  clock: 'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9-5v5l3 2',
+  prompt: 'M4 5h16v11H9l-5 4V5Zm4 4h8m-8 3h5',
+  search: 'M16 10a6 6 0 1 1-12 0 6 6 0 0 1 12 0Zm-1.5 4.5L21 21',
+  sparkle: 'm12 2 2.5 7.5L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5L12 2Z',
+  check: 'm5 12 4 4L19 6',
+  panel: 'M4 5h16v14H4zM14 5v14',
+  fit: 'M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5',
+  prev: 'M6 5v14M18 5 8 12l10 7V5Z', next: 'M18 5v14M6 5l10 7-10 7V5Z',
+  play: 'm8 5 11 7-11 7V5Z', pause: 'M8 5v14m8-14v14',
+  copy: 'M8 8h12v12H8zM16 4H4v12',
+  arrow: 'M4 12h15m-5-5 5 5-5 5', file: 'M6 3h8l4 4v14H6zM14 3v5h4M9 13h6m-6 4h6',
+  grid: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z',
+}
+type IconName = keyof typeof paths
+function Icon({ name, size = 18, className = '' }: { name: IconName; size?: number; className?: string }) {
+  return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className={`shrink-0 ${className}`}><path d={paths[name]} /></svg>
 }
 
-function subscribeMobile(onChange: () => void) {
-  window.addEventListener("resize", onChange);
-  return () => window.removeEventListener("resize", onChange);
+const tones = {
+  execution: { color: '#00F0FF', text: 'text-cyan', border: 'border-[#17616d]', bg: 'bg-[#0e202a]' },
+  memory: { color: '#8B5CF6', text: 'text-violet', border: 'border-[#6348a0]', bg: 'bg-[#211934]' },
+  alert: { color: '#EF4444', text: 'text-danger', border: 'border-[#a23b4c]', bg: 'bg-[#301824]' },
+}
+const nav = [
+  ['Agent Runs', 'layers'], ['Execution Graph', 'graph'], ['Memory Diff', 'memory'], ['Ghost Alerts', 'alert'], ['Settings', 'settings'],
+] as const
+type View = typeof nav[number][0]
+const tabs = ['Prompt & Output', 'Memory State', 'Token Cost'] as const
+type Tab = typeof tabs[number]
+const surface = 'rounded-xl border border-line bg-card'
+const iconButton = 'inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-muted hover:bg-white/8 hover:text-white disabled:opacity-35'
+const number = new Intl.NumberFormat('en-US')
+const pad = (n: number) => String(n).padStart(2, '0')
+
+function Metric({ label, value, sub, icon, tone = 'execution', risk }: { label: string; value: string; sub: string; icon: IconName; tone?: Kind; risk?: number }) {
+  const colors = tones[tone]
+  return <div className={`${surface} relative min-h-[115px] min-w-0 px-[17px] py-[15px]`}>
+    <div className={`absolute right-3.5 top-3.5 grid size-8 place-items-center rounded-lg border border-white/8 ${colors.bg} ${colors.text}`}><Icon name={icon} size={16} /></div>
+    <div className="pr-9 text-sm font-medium text-muted">{label}</div>
+    <div className={`mt-1.5 font-mono text-[27px] leading-8 font-semibold tracking-[-0.06em] ${risk !== undefined && risk > 0 ? 'text-danger' : 'text-ink'}`}>{value}{risk !== undefined && risk > 0 && <span className="ml-2 align-middle font-sans text-sm font-semibold tracking-normal">{risk >= 70 ? 'High' : 'Elevated'}</span>}</div>
+    <div className="mt-1.5 flex items-center gap-2 text-sm text-muted">{sub}{risk !== undefined && <div className="ml-auto hidden gap-[3px] 2xl:flex" aria-hidden="true">{Array.from({ length: 8 }, (_, i) => <span key={i} className={`h-2.5 w-[4px] rounded-sm ${i < Math.round(risk / 12.5) ? 'bg-danger' : 'bg-[#313645]'}`} />)}</div>}</div>
+  </div>
+}
+
+type TraceNode = Node<{ step: Step; index: number; active: boolean }, 'trace'>
+function ExecutionNode({ data }: NodeProps<TraceNode>) {
+  const tone = tones[data.step.type]
+  return <div className={`w-[220px] rounded-lg border p-3 ${tone.bg} ${tone.text} ${data.active ? 'ring-2 ring-current shadow-[0_0_22px_-8px_currentColor]' : ''}`} style={{ borderColor: tone.color }}>
+    <Handle type="target" position={Position.Top} style={{ background: tone.color }} />
+    <div className="flex items-center gap-2"><Icon name={data.step.icon} size={18} /><span className="text-sm font-semibold text-ink">{data.step.name}</span></div>
+    <div className="mt-2 font-mono text-xs">STEP {pad(data.index + 1)} · {data.step.latency}ms</div>
+    <Handle type="source" position={Position.Bottom} style={{ background: tone.color }} />
+  </div>
+}
+const nodeTypes = { trace: ExecutionNode }
+function Graph({ trace, selected, select, playing, setPlaying, speed, setSpeed, zoom, setZoom }: {
+  trace: Trace; selected: number; select: (index: number) => void; playing: boolean; setPlaying: (value: boolean) => void; speed: number; setSpeed: (value: number) => void; zoom: number; setZoom: (value: number) => void
+}) {
+  const nodes = useMemo<TraceNode[]>(() => trace.steps.map((step, index) => ({ id: String(index), type: 'trace', position: { x: (index % 2) * 300, y: Math.floor(index / 2) * 150 }, data: { step, index, active: index === selected }, ariaLabel: `Step ${index + 1}: ${step.name}`, selected: index === selected })), [trace, selected])
+  const edges = useMemo<Edge[]>(() => trace.steps.slice(1).map((step, i) => ({ id: `edge-${i}`, source: String(i), target: String(i + 1), type: 'smoothstep', animated: playing && i < selected, style: { stroke: i < selected ? tones[step.type].color : '#394155', strokeWidth: i === selected - 1 ? 3 : 1.5 }, markerEnd: { type: MarkerType.ArrowClosed, color: tones[step.type].color } })), [trace, selected, playing])
+  const elapsed = trace.steps.slice(0, selected + 1).reduce((sum, item) => sum + item.latency, 0)
+  return <section className={`${surface} flex min-w-0 flex-col overflow-hidden`} aria-label="Execution graph">
+    <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-line px-4 py-3.5 sm:px-[19px]">
+      <div className="flex items-center gap-2.5"><Icon name="graph" className="text-cyan" /><h2 className="text-base font-semibold text-ink">Execution Graph</h2></div>
+      <div className="flex flex-wrap gap-x-3 gap-y-1 text-sm text-muted">{(['Execution', 'Memory', 'Anomaly'] as const).map((label, i) => <span key={label} className="flex items-center gap-1.5"><span className="size-1.5 rounded-full" style={{ background: Object.values(tones)[i]?.color }} />{label}</span>)}</div>
+    </div>
+    <div className="relative h-[365px] overflow-hidden bg-[#0c0f17] bg-[radial-gradient(circle,#262c3b_1px,transparent_1px)] [background-size:18px_18px] sm:h-[390px]">
+      <ClientOnly fallback={<div className="grid h-full place-items-center text-muted">Loading execution canvas…</div>}>
+        <ReactFlow key={`${trace.id}-${trace.steps.length}`} nodes={nodes} edges={edges} nodeTypes={nodeTypes} onNodeClick={(_, node) => select(Number(node.id))} onNodeDragStart={(_, node) => select(Number(node.id))} fitView fitViewOptions={{ padding: .2 }} minZoom={.25} maxZoom={2} zoomOnScroll zoomOnPinch panOnDrag nodesConnectable={false} onMoveEnd={(_, viewport) => setZoom(Math.round(viewport.zoom * 100))} proOptions={{ hideAttribution: true }}>
+          <Background color="#262c3b" gap={18} /><Controls showInteractive={false} />
+        </ReactFlow>
+      </ClientOnly>
+      <span className="pointer-events-none absolute right-3 bottom-3 rounded-md border border-line bg-card px-2 py-1 font-mono text-xs text-muted">{trace.steps.length} steps · {zoom}%</span>
+    </div>
+    <div className="mt-auto border-t border-line px-4 py-2 sm:px-[19px]">
+      <div className="flex items-center justify-between gap-2 pt-1"><span className="flex items-center gap-2 text-sm font-medium"><Icon name="clock" size={15} className="text-muted" />Trace Replay</span><span className="font-mono text-xs text-muted"><span className="text-cyan">STEP {pad(selected + 1)}</span> / {pad(trace.steps.length)}</span></div>
+      <div className="flex items-center gap-1.5">
+        <div className="flex shrink-0 items-center">
+          <button className={`${iconButton} hidden sm:inline-flex`} aria-label="Previous step" disabled={selected === 0} onClick={() => select(selected - 1)}><Icon name="prev" size={15} /></button>
+          <button className={`${iconButton} text-cyan`} aria-label={playing ? 'Pause replay' : 'Play replay'} onClick={() => { if (!playing && selected === trace.steps.length - 1) select(0); setPlaying(!playing) }}><Icon name={playing ? 'pause' : 'play'} size={18} /></button>
+          <button className={`${iconButton} hidden sm:inline-flex`} aria-label="Next step" disabled={selected === trace.steps.length - 1} onClick={() => select(selected + 1)}><Icon name="next" size={15} /></button>
+        </div>
+        <div className="relative flex min-w-0 flex-1 items-center">
+          <div className="pointer-events-none absolute inset-x-1 grid h-1 grid-flow-col auto-cols-fr gap-0.5" aria-hidden="true">{trace.steps.map((step, i) => <span key={i} className={`rounded-sm ${step.type === 'alert' ? 'bg-danger' : i <= selected ? 'bg-[#178891]' : 'bg-[#343b50]'}`} />)}</div>
+          <input className="relative h-11 w-full cursor-pointer appearance-none bg-transparent [&::-webkit-slider-thumb]:size-3 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-cyan [&::-webkit-slider-thumb]:shadow-[0_0_8px_#00f0ff] [&::-moz-range-thumb]:size-3 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-0 [&::-moz-range-thumb]:bg-cyan" type="range" min={0} max={Math.max(0, trace.steps.length - 1)} value={selected} onChange={e => select(Number(e.target.value))} aria-label="Replay step" aria-valuetext={`Step ${selected + 1} of ${trace.steps.length}`} />
+        </div>
+        <span className="hidden min-w-[54px] shrink-0 text-center font-mono text-xs text-muted sm:inline">{(elapsed / 1000).toFixed(2)}s</span>
+        <button className={`${iconButton} font-mono text-sm`} aria-label={`Replay speed: ${speed} times. Click to change.`} onClick={() => setSpeed(speed === 1 ? 2 : speed === 2 ? .5 : 1)}>{speed}×</button>
+      </div>
+    </div>
+  </section>
+}
+
+function JsonViewer({ data, label }: { data: Record<string, unknown>; label: string }) {
+  const [copy, setCopy] = useState('Copy JSON')
+  const json = JSON.stringify(data, null, 2)
+  useEffect(() => { setCopy('Copy JSON') }, [json])
+  const lines = json.split('\n')
+  return <div className="min-w-0 overflow-hidden rounded-lg border border-line bg-[#0d1018]">
+    <div className="flex items-center justify-between border-b border-line pl-3"><span className="flex items-center gap-2 font-mono text-xs text-muted"><Icon name="file" size={14} />{label}</span><button className={iconButton} aria-label={copy} title={copy} onClick={async () => { try { await navigator.clipboard.writeText(json); setCopy('Copied') } catch { setCopy('Copy unavailable') } }}><Icon name={copy === 'Copied' ? 'check' : 'copy'} size={15} /></button></div>
+    <pre tabIndex={0} aria-label="JSON payload" className="max-h-[192px] overflow-auto py-2.5 font-mono text-sm leading-[21px] text-[#c5cede]">{lines.map((line, i) => <span key={i} className="flex"><span aria-hidden="true" className="w-8 shrink-0 pr-2 text-right text-[#8490a6] select-none">{i + 1}</span><code>{line.split(/("(?:\\.|[^"\\])*")/g).map((part, j, parts) => <span key={j} className={j % 2 ? (parts[j + 1]?.trimStart().startsWith(':') ? 'text-[#bea9ff]' : 'text-[#82e6d5]') : ''}>{part}</span>)}</code></span>)}</pre>
+  </div>
+}
+
+function Inspector({ trace, selected, tab, setTab }: { trace: Trace; selected: number; tab: Tab; setTab: (tab: Tab) => void }) {
+  const step = trace.steps[selected] ?? trace.steps[0]!
+  const memory = trace.steps.slice(0, selected + 1).flatMap((item, i) => item.type === 'memory' ? [{ step: i + 1, action: item.name }] : [])
+  return <section className={`${surface} min-w-0 overflow-hidden`} aria-label="Step Inspector">
+    <div className="flex min-h-[53px] items-center justify-between gap-2 border-b border-line px-[17px]"><div className="flex items-center gap-2.5"><Icon name="panel" className="text-violet" /><h2 className="text-base font-semibold text-ink">Step Inspector</h2></div><span className="rounded-md border border-line bg-[#0d1018] px-2 py-1 font-mono text-xs text-muted">STEP {pad(selected + 1)}</span></div>
+    <div role="tablist" aria-label="Inspector data" className="flex flex-wrap gap-x-3 border-b border-line px-3.5 sm:gap-x-4">
+      {tabs.map((item, i) => <button key={item} id={`inspector-tab-${i}`} role="tab" aria-selected={tab === item} aria-controls="inspector-content" tabIndex={tab === item ? 0 : -1} className={`min-h-11 border-b-2 px-0.5 text-sm font-medium ${tab === item ? 'border-cyan text-cyan' : 'border-transparent text-muted hover:text-ink'}`} onClick={() => setTab(item)} onKeyDown={e => { const next = e.key === 'ArrowLeft' ? (i + 2) % 3 : e.key === 'ArrowRight' ? (i + 1) % 3 : e.key === 'Home' ? 0 : e.key === 'End' ? 2 : -1; if (next >= 0) { e.preventDefault(); setTab(tabs[next]!); document.getElementById(`inspector-tab-${next}`)?.focus() } }}>{item}</button>)}
+    </div>
+    <div id="inspector-content" role="tabpanel" aria-labelledby={`inspector-tab-${tabs.indexOf(tab)}`} tabIndex={0} className="space-y-3.5 p-3.5 sm:px-4">
+      <div className="flex items-center justify-between gap-1.5"><h3 className="min-w-0 text-sm font-semibold text-ink sm:text-base">{step.name}</h3><span className={`flex shrink-0 items-center gap-1 rounded-md border px-1.5 py-1 text-xs font-semibold ${tones[step.type].border} ${tones[step.type].bg} ${tones[step.type].text}`}><Icon name={step.type === 'alert' ? 'alert' : 'check'} size={13} />{step.severity === 'critical' ? 'Critical' : step.type === 'alert' ? 'Warning' : 'Complete'}</span></div>
+      <div className="rounded-lg border border-line bg-base p-3"><h4 className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted">Input Prompt</h4><pre aria-label="Input Prompt" className="whitespace-pre-wrap break-words font-mono text-xs leading-5 text-ink">{step.input}</pre></div>
+      <div className="grid grid-cols-2 gap-2 text-xs"><div className="rounded-lg border border-line bg-base p-2 text-muted">Token Count <span className="block pt-1 font-mono text-sm text-cyan">{number.format(step.tokens)}</span></div><div className="rounded-lg border border-line bg-base p-2 text-muted">Latency (ms) <span className="block pt-1 font-mono text-sm text-violet">{step.latency} ms</span></div></div>
+      <JsonViewer label={tab === 'Memory State' ? 'memory.json' : tab === 'Token Cost' ? 'usage.json' : 'payload.json'} data={tab === 'Memory State' ? { step: selected + 1, context_events: memory } : tab === 'Token Cost' ? { step_tokens: step.tokens, latency_ms: step.latency, cumulative_tokens: trace.steps.slice(0, selected + 1).reduce((sum, item) => sum + item.tokens, 0) } : step.payload} />
+      <div className="rounded-lg border border-[#543878] bg-[linear-gradient(120deg,#211831,#181626)] px-3 py-2.5">
+        <div className="flex items-center gap-2 text-sm font-semibold text-[#cfb7ff]"><Icon name="sparkle" size={16} />Ghost AI Root-Cause</div>
+        <p className="mt-1.5 text-sm leading-5 text-[#d0c6df]">{step.note ?? (step.type === 'alert' ? 'This step was flagged in the imported trace. No root-cause note was supplied.' : 'No anomaly was flagged for this step.')}</p>
+        {typeof step.payload['confidence'] === 'number' && <div className="mt-2 flex items-center gap-2 border-t border-[#453354] pt-2 text-xs text-[#d0c6df]"><span className="size-1.5 rounded-full bg-violet" />Confidence <span className="font-mono text-[#ddcaff]">{Math.round(step.payload['confidence'] * 100)}%</span></div>}
+      </div>
+    </div>
+  </section>
+}
+
+const viewCopy: Record<View, [string, string]> = {
+  'Execution Graph': ['Execution Overview', 'Inspect agent reasoning, replay execution, and investigate anomalies.'],
+  'Agent Runs': ['Agent Runs', 'Select a trace to inspect its execution and flagged steps.'],
+  'Memory Diff': ['Memory Diff', 'Review captured memory and context events for the selected run.'],
+  'Ghost Alerts': ['Ghost Alerts', 'Investigate flagged steps and jump to their execution context.'],
+  Settings: ['Settings', 'Adjust playback and graph preferences for this session.'],
+}
+
+function App() {
+  const [traces, setTraces] = useState([demo])
+  const [run, setRun] = useState(0)
+  const [view, setView] = useState<View>('Execution Graph')
+  const [selected, setSelected] = useState(0)
+  const [tab, setTab] = useState<Tab>(tabs[0])
+  const [playing, setPlaying] = useState(false)
+  const [speed, setSpeed] = useState(1)
+  const [zoom, setZoom] = useState(100)
+  const [notice, setNotice] = useState('')
+  const [uploadOpen, setUploadOpen] = useState(false)
+  const [rawJson, setRawJson] = useState('')
+  const [uploadError, setUploadError] = useState('')
+  const [fileLoading, setFileLoading] = useState(false)
+  const file = useRef<HTMLInputElement>(null)
+  const trace = traces[run] ?? demo, steps = trace.steps
+  const alerts = steps.flatMap((step, index) => step.type === 'alert' ? [{ step, index }] : [])
+  const flagged = alerts.filter(({ step }) => step.severity === 'critical').length
+  const hallucinations = alerts.filter(({ step }) => step.hallucination).length
+  const risk = Math.round(Math.max(0, ...alerts.map(({ step }) => typeof step.payload['confidence'] === 'number' ? Math.min(1, step.payload['confidence']) * 100 : 0)))
+  const tokens = steps.reduce((sum, step) => sum + step.tokens, 0)
+  const select = (index: number) => { setPlaying(false); setSelected(index) }
+  const navigate = (next: View) => { setPlaying(false); setView(next) }
+  const openStep = (index: number, nextTab: Tab = tabs[0]) => { select(index); setTab(nextTab); setView('Execution Graph') }
+  const openRun = (index: number, nextTrace = traces[index] ?? demo) => { setRun(index); openStep(0); setZoom(100) }
+  useEffect(() => {
+    if (!playing) return
+    if (selected >= steps.length - 1) { setPlaying(false); return }
+    const id = window.setTimeout(() => setSelected(nextReplayStep(selected, steps.length)), 850 / speed)
+    return () => window.clearTimeout(id)
+  }, [playing, selected, speed, steps.length])
+  function loadTrace(text: string, filename = 'Pasted JSON') {
+    try {
+      if (new TextEncoder().encode(text).length > 2_000_000) throw new Error('Choose a JSON trace smaller than 2 MB.')
+      const parsed = parseTrace(JSON.parse(text), String(Date.now()).slice(-8))
+      setTraces(previous => [...previous, parsed]); openRun(traces.length, parsed)
+      setNotice(`${filename} loaded for this session.`); setUploadOpen(false); setUploadError(''); setRawJson('')
+    } catch (error) { setUploadError(error instanceof SyntaxError ? 'Invalid JSON. Check commas, quotes, and the steps array.' : error instanceof Error ? error.message : 'Unable to read this trace.') }
+  }
+  async function upload(event: ChangeEvent<HTMLInputElement>) {
+    const first = event.target.files?.[0]; event.target.value = ''
+    if (!first) return
+    if (!first.name.toLowerCase().endsWith('.json')) { setUploadError('Choose a .json file.'); return }
+    if (first.size > 2_000_000) { setUploadError('Choose a JSON file smaller than 2 MB.'); return }
+    setFileLoading(true)
+    try { loadTrace(await first.text(), first.name) } catch { setUploadError('The file could not be read. Try another JSON file.') } finally { setFileLoading(false) }
+  }
+  function row(key: string | number, icon: IconName, title: string, description: string, action: () => void, kind: Kind = 'execution') {
+    return <button key={key} onClick={action} className="flex min-h-16 w-full items-center gap-3 border-b border-line px-4 py-2 text-left last:border-b-0 hover:bg-white/5"><span className={`grid size-9 shrink-0 place-items-center rounded-lg ${tones[kind].bg} ${tones[kind].text}`}><Icon name={icon} /></span><span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold">{title}</span><span className="block text-sm text-muted">{description}</span></span><Icon name="arrow" className="text-muted" /></button>
+  }
+  let secondary: ReactNode
+  if (view === 'Agent Runs') secondary = traces.map((item, i) => row(i, 'layers', `Run #${item.id} - ${item.agent}`, `${item.steps.length} steps · ${item.demo ? 'Sample trace' : 'Session import'}`, () => openRun(i)))
+  if (view === 'Memory Diff') secondary = steps.some(step => step.type === 'memory') ? steps.flatMap((step, i) => step.type === 'memory' ? [row(i, step.icon, step.name, `Step ${pad(i + 1)} · ${number.format(step.tokens)} tokens`, () => openStep(i, 'Memory State'), 'memory')] : []) : <p className="p-5 text-sm text-muted">No memory events were recorded for this trace.</p>
+  if (view === 'Ghost Alerts') secondary = alerts.length ? alerts.map(({ step, index }) => row(index, 'alert', step.name, `Step ${pad(index + 1)} · ${step.severity === 'critical' ? 'Critical' : 'Warning'}`, () => openStep(index), 'alert')) : <p className="p-5 text-sm text-muted">No anomalies were flagged for this trace.</p>
+  if (view === 'Settings') secondary = <div className="flex flex-wrap gap-5 p-5 text-sm"><label className="grid gap-2">Replay speed<select className="min-h-11 rounded-lg border border-line bg-base px-3" value={speed} onChange={e => setSpeed(Number(e.target.value))}>{[.5, 1, 2].map(n => <option key={n} value={n}>{n}×</option>)}</select></label><label className="grid gap-2">Default graph zoom<select className="min-h-11 rounded-lg border border-line bg-base px-3" value={zoom} onChange={e => setZoom(Number(e.target.value))}>{[70, 80, 90, 100, 110, 120, 130].map(n => <option key={n} value={n}>{n}%</option>)}</select></label></div>
+  return <div className="min-h-screen bg-base text-ink">
+    <header className="flex min-h-[69px] flex-wrap items-center gap-x-4 gap-y-2 border-b border-line bg-[#0d0f16] px-4 py-2 sm:px-6">
+      <button onClick={() => navigate('Execution Graph')} className="flex min-h-11 shrink-0 items-center gap-2.5 text-left lg:w-[171px]" aria-label="GhostTrace home"><span className="grid size-[34px] place-items-center rounded-lg border border-[#18606e] bg-[#0c2330] text-cyan shadow-[0_0_18px_-6px_#00f0ff]"><Icon name="ghost" size={23} /></span><span className="text-xl font-bold tracking-[-0.055em]">Ghost<span className="text-cyan">Trace</span></span></button>
+      <div className="relative min-w-0 max-w-full flex-1 sm:max-w-[300px] lg:max-w-[310px]">
+        <Icon name="layers" size={16} className="pointer-events-none absolute top-3.5 left-3 text-muted" />
+        <select aria-label="Select trace" value={run} onChange={e => openRun(Number(e.target.value))} className="h-11 w-full appearance-none truncate rounded-lg border border-line bg-card pr-8 pl-9 text-sm font-medium hover:border-[#485469]">{traces.map((item, i) => <option key={i} value={i}>Run #{item.id} - {item.agent}</option>)}</select>
+        <Icon name="chevron" size={15} className="pointer-events-none absolute top-3.5 right-3 text-muted" />
+      </div>
+      <div className="ml-auto flex flex-wrap items-center gap-2 sm:gap-3">
+        <button onClick={() => navigate('Ghost Alerts')} className={`flex min-h-11 items-center gap-2 rounded-lg border px-2.5 text-sm font-medium sm:px-3 ${hallucinations ? 'border-[#582c3a] bg-[#25131e] text-[#ff9da8]' : 'border-[#225258] bg-[#102328] text-cyan'}`}><span className="size-1.5 rounded-full bg-current shadow-[0_0_8px_currentColor]" />{hallucinations ? `${hallucinations} Hallucination${hallucinations === 1 ? '' : 's'} Flagged` : 'No Hallucinations Flagged'}</button>
+        <Dialog open={uploadOpen} onOpenChange={open => { setPlaying(false); setUploadOpen(open); if (open) setUploadError('') }}>
+          <DialogTrigger asChild><button className="flex min-h-11 items-center gap-2 rounded-lg bg-cyan px-3 text-sm font-bold text-[#071419] shadow-[0_0_18px_-9px_#00f0ff] hover:bg-[#79f8ff] sm:px-3.5"><Icon name="plus" size={17} />Upload Trace JSON</button></DialogTrigger>
+          <DialogContent className="max-h-[90vh] w-[calc(100%-2rem)] overflow-y-auto rounded-xl border-line bg-card text-ink sm:max-w-xl">
+            <DialogTitle>Upload Trace JSON</DialogTitle>
+            <DialogDescription className="text-muted">Upload a .json file or paste trace steps below. Traces stay in this session; they are not sent to an AI service.</DialogDescription>
+            <button className="min-h-16 rounded-lg border border-dashed border-cyan/40 bg-cyan/5 text-sm text-cyan" onClick={() => file.current?.click()} disabled={fileLoading}>{fileLoading ? 'Reading file…' : 'Choose JSON file'}</button>
+            <input ref={file} aria-label="Trace JSON file" type="file" accept=".json,application/json" onChange={upload} hidden />
+            <label className="grid gap-2 text-sm font-medium">Paste trace JSON<textarea className="min-h-[200px] rounded-lg border border-line bg-base p-3 font-mono text-xs text-ink" value={rawJson} onChange={e => setRawJson(e.target.value)} placeholder={'{ "id": "4100", "agent": "MyAgent", "steps": [{ "name": "User Prompt", "type": "execution", "input": "Hello", "output": { "status": "ok" }, "tokens": 120, "latency_ms": 42 }] }'} /></label>
+            <p className="text-xs leading-5 text-muted">Accepts an array or an object with steps. Step fields: name, type (execution, memory, anomaly, hallucination), input, output, tokens, latency_ms, note, severity.</p>
+            {uploadError && <p role="alert" className="rounded-lg border border-danger/30 bg-danger/10 p-3 text-sm text-danger">{uploadError}</p>}
+            <div className="flex justify-end gap-3"><button className="min-h-11 rounded-lg border border-line px-4 text-sm" onClick={() => setUploadOpen(false)}>Cancel</button><button className="min-h-11 rounded-lg bg-cyan px-4 text-sm font-bold text-[#071419] disabled:opacity-40" disabled={!rawJson.trim() || fileLoading} onClick={() => loadTrace(rawJson)}>Load trace</button></div>
+          </DialogContent>
+        </Dialog>
+      </div>
+    </header>
+    <div className="lg:grid lg:min-h-[calc(100vh-69px)] lg:grid-cols-[220px_minmax(0,1fr)]">
+      <aside className="flex flex-col justify-between border-b border-line bg-[#0d0f16] p-3.5 lg:border-r lg:border-b-0 lg:p-4">
+        <div><p className="mb-2 hidden px-2.5 pt-3.5 font-mono text-xs font-medium tracking-[0.15em] text-muted lg:block">WORKSPACE</p><nav aria-label="Workspace" className="flex flex-wrap gap-1 lg:flex-col">
+          {nav.map(([item, icon]) => <button key={item} aria-current={view === item ? 'page' : undefined} onClick={() => navigate(item)} className={`flex min-h-11 items-center gap-2.5 rounded-lg border px-2.5 text-left text-sm font-medium ${view === item ? 'border-[#184855] bg-[#10232d] text-cyan' : 'border-transparent text-muted hover:bg-white/5 hover:text-ink'}`}><Icon name={icon} size={17} />{item}{item === 'Ghost Alerts' && alerts.length > 0 && <span className="ml-auto rounded bg-[#351b28] px-1.5 py-0.5 font-mono text-xs text-danger">{alerts.length}</span>}</button>)}
+        </nav></div>
+        <div className="hidden border-t border-line pt-4 lg:block"><div className="flex items-center gap-2.5 px-1"><span className="grid size-8 place-items-center rounded-lg border border-line bg-card text-cyan"><Icon name="grid" size={15} /></span><div><div className="text-sm font-semibold">Trace Workspace</div><div className="mt-0.5 text-sm text-muted">Local session</div></div></div></div>
+      </aside>
+      <main className="min-w-0 px-4 pt-5 pb-4 sm:px-6 lg:px-7 lg:pt-6">
+        <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
+          <div><div className="mb-2 flex items-center gap-2 font-mono text-xs font-semibold tracking-[0.15em] text-cyan"><span className="size-1.5 rounded-full bg-cyan shadow-[0_0_8px_#00f0ff]" /> TRACE OBSERVABILITY</div><h1 className="text-[30px] leading-tight font-bold tracking-[-0.04em] sm:text-[33px]">{viewCopy[view][0]}</h1><p className="mt-1.5 text-sm text-muted">{viewCopy[view][1]}</p></div>
+          <span className="max-w-full truncate rounded-lg border border-line bg-[#10131c] px-2.5 py-2 font-mono text-xs text-muted">TRACE ID <span className="ml-1.5 text-ink">#{trace.id}</span></span>
+        </div>
+        {notice && <div role="status" className="mb-4 flex items-center justify-between gap-2 rounded-lg border border-line bg-card pl-3 text-sm text-ink"><span className="break-all">{notice}</span><button className={`${iconButton} shrink-0`} onClick={() => setNotice('')} aria-label="Dismiss upload notice">×</button></div>}
+        {view === 'Execution Graph' ? <>
+          <div className="mb-4 grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 md:grid-cols-4">
+            <Metric label="Total Steps" value={String(steps.length)} sub="Recorded steps" icon="layers" />
+            <Metric label="Ghost Anomalies" value={String(alerts.length)} sub={`${flagged} critical · ${alerts.length - flagged} warning`} icon="alert" tone="alert" />
+            <Metric label="Total Tokens" value={number.format(tokens)} sub="Across all steps" icon="tokens" tone="memory" />
+            <Metric label="Hallucination Risk" value={risk > 0 ? `${risk}%` : '—'} sub={risk ? 'Detection confidence' : 'No confidence score'} icon="shield" tone="alert" risk={risk} />
+          </div>
+          <div className="grid gap-4 xl:grid-cols-[minmax(0,1.75fr)_minmax(345px,1fr)]">
+            <Graph {...{ trace, selected, select, playing, setPlaying, speed, setSpeed, zoom, setZoom }} />
+            <Inspector {...{ trace, selected, tab, setTab }} />
+          </div>
+          <footer className="mt-3.5 flex flex-wrap items-center justify-between gap-2 text-sm text-muted"><span className="flex items-center gap-2"><span className="size-1.5 rounded-full bg-[#43d7a1]" />{trace.demo ? 'Sample trace loaded' : 'Imported trace loaded'}</span><span className="font-mono text-xs">SESSION ONLY <span className="mx-1.5 text-[#76839b]">/</span> GHOSTTRACE</span></footer>
+        </> : <div className={`${surface} overflow-hidden`}>{secondary}</div>}
+      </main>
+    </div>
+  </div>
 }
