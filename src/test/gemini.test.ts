@@ -45,7 +45,7 @@ describe("Gemini step analysis", () => {
 
     const [url, options] = fetchMock.mock.calls[0] as [string, RequestInit];
     expect(url).toBe(
-      "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent",
+      "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
     );
     expect(options.method).toBe("POST");
     expect(new Headers(options.headers).get("x-goog-api-key")).toBe("test-key");
