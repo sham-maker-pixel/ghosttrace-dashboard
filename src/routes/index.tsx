@@ -81,11 +81,11 @@ function Graph({ trace, selected, select, playing, setPlaying, speed, setSpeed, 
   return <section className={`${surface} flex min-w-0 flex-col overflow-hidden`} aria-label="Execution graph">
     <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-line px-4 py-3.5 sm:px-[19px]">
       <div className="flex items-center gap-2.5"><Icon name="graph" className="text-cyan" /><h2 className="text-base font-semibold">Execution Graph</h2></div>
-      <div className="flex flex-wrap gap-x-3 gap-y-1 text-sm text-muted">{(['Execution', 'Memory', 'Anomaly'] as const).map((label, i) => <span key={label} className="flex items-center gap-1.5"><span className="size-1.5 rounded-full" style={{ background: Object.values(tones)[i].color }} />{label}</span>)}</div>
+      <div className="flex flex-wrap gap-x-3 gap-y-1 text-sm text-muted">{(['Execution', 'Memory', 'Anomaly'] as const).map((label, i) => <span key={label} className="flex items-center gap-1.5"><span className="size-1.5 rounded-full" style={{ background: Object.values(tones)[i]?.color }} />{label}</span>)}</div>
     </div>
     <div className="relative h-[365px] overflow-hidden bg-[#0c0f17] bg-[radial-gradient(circle,#262c3b_1px,transparent_1px)] [background-size:18px_18px] sm:h-[390px]">
       <ClientOnly fallback={<div className="grid h-full place-items-center text-muted">Loading execution canvas…</div>}>
-        <ReactFlow key={`${trace.id}-${trace.steps.length}`} nodes={nodes} edges={edges} nodeTypes={nodeTypes} onNodeClick={(_, node) => select(Number(node.id))} onNodeDragStart={(_, node) => select(Number(node.id))} fitView fitViewOptions={{ padding: .2 }} minZoom={.25} maxZoom={2} zoomOnScroll zoomOnPinch panOnDrag nodesConnectable={false} colorMode="dark" onMoveEnd={(_, viewport) => setZoom(Math.round(viewport.zoom * 100))} proOptions={{ hideAttribution: true }}>
+        <ReactFlow key={`${trace.id}-${trace.steps.length}`} nodes={nodes} edges={edges} nodeTypes={nodeTypes} onNodeClick={(_, node) => select(Number(node.id))} onNodeDragStart={(_, node) => select(Number(node.id))} fitView fitViewOptions={{ padding: .2 }} minZoom={.25} maxZoom={2} zoomOnScroll zoomOnPinch panOnDrag nodesConnectable={false} onMoveEnd={(_, viewport) => setZoom(Math.round(viewport.zoom * 100))} proOptions={{ hideAttribution: true }}>
           <Background color="#262c3b" gap={18} /><Controls showInteractive={false} />
         </ReactFlow>
       </ClientOnly>
@@ -225,7 +225,7 @@ function App() {
             <label className="grid gap-2 text-sm font-medium">Paste trace JSON<textarea className="min-h-[200px] rounded-lg border border-line bg-base p-3 font-mono text-xs text-ink" value={rawJson} onChange={e => setRawJson(e.target.value)} placeholder={'{ "id": "4100", "agent": "MyAgent", "steps": [{ "name": "User Prompt", "type": "execution", "input": "Hello", "output": { "status": "ok" }, "tokens": 120, "latency_ms": 42 }] }'} /></label>
             <p className="text-xs leading-5 text-muted">Accepts an array or an object with steps. Step fields: name, type (execution, memory, anomaly, hallucination), input, output, tokens, latency_ms, note, severity.</p>
             {uploadError && <p role="alert" className="rounded-lg border border-danger/30 bg-danger/10 p-3 text-sm text-danger">{uploadError}</p>}
-            <div className="flex justify-end gap-3"><button className="min-h-11 rounded-lg border border-line px-4 text-sm" onClick={() => setUploadOpen(false)}>Cancel</button><button className="min-h-11 rounded-lg bg-cyan px-4 text-sm font-bold text-base disabled:opacity-40" disabled={!rawJson.trim() || fileLoading} onClick={() => loadTrace(rawJson)}>Load trace</button></div>
+            <div className="flex justify-end gap-3"><button className="min-h-11 rounded-lg border border-line px-4 text-sm" onClick={() => setUploadOpen(false)}>Cancel</button><button className="min-h-11 rounded-lg bg-cyan px-4 text-sm font-bold text-[#071419] disabled:opacity-40" disabled={!rawJson.trim() || fileLoading} onClick={() => loadTrace(rawJson)}>Load trace</button></div>
           </DialogContent>
         </Dialog>
       </div>
