@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { demo, nextReplayStep, parseTrace, traceMetrics } from '@/lib/trace'
+import { decodeTraceShare, demo, encodeTraceShare, nextReplayStep, parseTrace, traceMetrics } from '@/lib/trace'
 describe('GhostTrace trace rules', () => {
   it('preloads the requested six steps in order with exact input prompts', () => {
     expect(demo.agent).toBe('ResearchAgent_v2')
@@ -29,6 +29,15 @@ describe('GhostTrace trace rules', () => {
   })
   it('accepts a pasted array and preserves raw JSON output', () => {
     expect(parseTrace([{ name: 'Tool', output: [1, 2, 3] }]).steps[0]?.payload).toEqual({ output: [1, 2, 3] })
+  })
+  it('creates a compact share payload that restores the trace and selected replay step', () => {
+    const encoded = encodeTraceShare(demo, 3)
+    expect(encoded).toMatch(/^[A-Za-z0-9_-]+$/)
+    expect(decodeTraceShare(encoded)).toEqual({ trace: { id: demo.id, agent: demo.agent, steps: demo.steps }, selected: 3 })
+  })
+  it('rejects invalid share payloads and traces that exceed the URL-safe size limit', () => {
+    expect(() => decodeTraceShare('not valid!')).toThrow('invalid or corrupted')
+    expect(() => encodeTraceShare({ id: 'large', agent: 'agent', steps: [{ ...demo.steps[0]!, input: 'x'.repeat(65_000) }] }, 0)).toThrow('too large')
   })
   it('rejects empty and malformed traces instead of replacing the active trace', () => {
     expect(() => parseTrace({ steps: [] })).toThrow('1–250')
