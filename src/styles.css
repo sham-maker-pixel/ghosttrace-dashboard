@@ -176,3 +176,6 @@ button:not(:disabled) { cursor: pointer; }
 .react-flow { --xy-background-color: #0c0f17; --xy-controls-button-background-color: #12151E; --xy-controls-button-color: #a3adc2; --xy-controls-button-border-color: #1f2433; }
 .react-flow__controls-button { min-width: 36px; min-height: 36px; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; } }
+#lovable-badge {
+  display: none !important;
+}
